@@ -97,6 +97,78 @@ dialog.kora-drawer::backdrop {
   overscroll-behavior: contain;
 }
 
+/* Smooth slide + backdrop fade for the mobile navigation drawer */
+dialog.kora-nav-drawer {
+  transition-property: display, overlay;
+  transition-duration: 0.32s;
+  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  transition-behavior: allow-discrete;
+}
+
+dialog.kora-nav-drawer::backdrop {
+  background-color: rgba(18, 18, 16, 0);
+  backdrop-filter: blur(0px);
+  transition-property: background-color, backdrop-filter, display, overlay;
+  transition-duration: 0.32s;
+  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  transition-behavior: allow-discrete;
+}
+
+dialog.kora-nav-drawer[open]:where(:not([data-closing]))::backdrop {
+  background-color: rgba(18, 18, 16, 0.48);
+  backdrop-filter: blur(2px);
+}
+
+@starting-style {
+  dialog.kora-nav-drawer[open]:where(:not([data-closing]))::backdrop {
+    background-color: rgba(18, 18, 16, 0);
+    backdrop-filter: blur(0px);
+  }
+}
+
+dialog.kora-nav-drawer .kora-drawer-panel {
+  opacity: 0;
+  transition-property: opacity, transform;
+  transition-duration: 0.32s;
+  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  dialog.kora-nav-drawer .kora-drawer-panel {
+    transform: translateX(-100%);
+  }
+}
+
+dialog.kora-nav-drawer[open]:where(:not([data-closing])) .kora-drawer-panel {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  dialog.kora-nav-drawer[open]:where(:not([data-closing])) .kora-drawer-panel {
+    transform: translateX(0);
+  }
+}
+
+@starting-style {
+  dialog.kora-nav-drawer[open]:where(:not([data-closing])) .kora-drawer-panel {
+    opacity: 0;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    dialog.kora-nav-drawer[open]:where(:not([data-closing])) .kora-drawer-panel {
+      transform: translateX(-100%);
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  dialog.kora-nav-drawer,
+  dialog.kora-nav-drawer::backdrop,
+  dialog.kora-nav-drawer .kora-drawer-panel {
+    transition-duration: 0.12s;
+  }
+}
+
 dialog:modal {
   overscroll-behavior: contain;
 }

@@ -5,6 +5,27 @@ import { useStore } from '../context/StoreContext';
 import { CATEGORIES } from '../data/categories';
 import SearchBar from './SearchBar';
 
+let supportsDisplayTransition;
+
+function canTransitionDisplay() {
+  if (supportsDisplayTransition !== undefined) return supportsDisplayTransition;
+  if (!window.CSS?.supports?.('transition-behavior', 'allow-discrete') || !document.body) {
+    return false;
+  }
+  const probe = document.createElement('div');
+  probe.style.cssText = 'transition: display 1s allow-discrete !important; display: block;';
+  document.body.appendChild(probe);
+  getComputedStyle(probe).display;
+  probe.style.display = 'none';
+  supportsDisplayTransition = getComputedStyle(probe).display === 'block';
+  probe.remove();
+  return supportsDisplayTransition;
+}
+
+function supportsTopLayerExit() {
+  return Boolean(window.CSS?.supports?.('overlay', 'auto') && canTransitionDisplay());
+}
+
 export default function Navbar() {
   const { cartCount } = useStore();
   const location = useLocation();
@@ -31,11 +52,36 @@ export default function Navbar() {
   useEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog) return;
-    if (mobileOpen && !dialog.open) {
-      dialog.showModal();
-    } else if (!mobileOpen && dialog.open) {
-      dialog.close();
+
+    let cancelled = false;
+
+    if (mobileOpen) {
+      dialog.removeAttribute('data-closing');
+      if (!dialog.open) {
+        dialog.showModal();
+      }
+    } else if (dialog.open) {
+      if (supportsTopLayerExit()) {
+        dialog.close();
+      } else {
+        dialog.setAttribute('data-closing', '');
+        const animations = dialog.getAnimations({ subtree: true });
+        Promise.race([
+          Promise.allSettled(animations.map((a) => a.finished)),
+          new Promise((resolve) => setTimeout(resolve, 400)),
+        ]).then(() => {
+          if (cancelled) return;
+          dialog.removeAttribute('data-closing');
+          if (dialog.open) {
+            dialog.close();
+          }
+        });
+      }
     }
+
+    return () => {
+      cancelled = true;
+    };
   }, [mobileOpen]);
 
   const navLinkClass = ({ isActive }) =>
@@ -218,9 +264,9 @@ export default function Navbar() {
         onClick={(e) => {
           if (e.target === dialogRef.current) setMobileOpen(false);
         }}
-        className="kora-drawer"
+        className="kora-drawer kora-nav-drawer"
       >
-        <div className="w-[min(22rem,86vw)] h-[100svh] bg-canvas border-r border-line-strong flex flex-col overflow-y-auto">
+        <div className="kora-drawer-panel w-[min(22rem,86vw)] h-[100svh] bg-canvas border-r border-line-strong flex flex-col overflow-y-auto">
           <div className="flex items-center justify-between px-5 h-16 border-b border-line">
             <span className="font-display text-lg tracking-[0.18em] uppercase">KORA</span>
             <button
